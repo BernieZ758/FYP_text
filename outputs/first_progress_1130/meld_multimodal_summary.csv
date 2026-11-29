@@ -1,0 +1,10 @@
+dataset,modality,imbalance_ratio,train_counts,method,method_label,n_seeds,unhappy_recall,unhappy_recall_std,unhappy_precision,unhappy_f1,unhappy_f1_std,macro_f1,macro_f1_std,balanced_acc,g_mean,avg_seconds
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",ce,CE (Baseline),1,0.283654,0.0,0.364198,0.318919,0.0,0.513262,0.0,0.499814,0.448415,14.35
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",cb_focal,CB-Focal,1,0.331731,0.0,0.343284,0.337408,0.0,0.517329,0.0,0.537785,0.514245,15.71
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",logit_adj,Logit Adj.,1,0.567308,0.0,0.270642,0.36646,0.0,0.511538,0.0,0.581113,0.580387,14.9
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",fbl,FBL (Cheung'22),1,0.197115,0.0,0.37963,0.259494,0.0,0.477388,0.0,0.45817,0.366065,15.04
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",kps,KPS+GA (Cheung'23),1,0.341346,0.0,0.358586,0.349754,0.0,0.53566,0.0,0.542455,0.516564,15.87
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",gcl,GCL (Cheung'22),1,0.408654,0.0,0.348361,0.376106,0.0,0.538373,0.0,0.551556,0.536324,16.17
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",ce_h2t,H2T (Cheung'24),1,0.384615,0.0,0.343348,0.362812,0.0,0.5313,0.0,0.530712,0.501591,15.0
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",gcl_h2t,GCL + H2T,1,0.408654,0.0,0.348361,0.376106,0.0,0.538373,0.0,0.551556,0.536324,16.85
+meld,text+visual+audio,6.9,"[1743, 4710, 683]",gcl_vgh2t,Ours (GCL + VG-H2T),1,0.408654,0.0,0.348361,0.376106,0.0,0.538373,0.0,0.551556,0.536324,16.82

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="395" viewBox="0 0 920 395">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="460" y="32" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="bold" fill="#1A202C">mvsa (Train IR=50.03) — Tail Unhappy & Overall Comparison</text>
+<rect x="210" y="48" width="14" height="14" rx="2" fill="#E05A47"/>
+<text x="230" y="60" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">Unhappy Recall (%)</text>
+<rect x="375" y="48" width="14" height="14" rx="2" fill="#2B6CB0"/>
+<text x="395" y="60" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">Unhappy F1 (%)</text>
+<rect x="525" y="48" width="14" height="14" rx="2" fill="#2F855A"/>
+<text x="545" y="60" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">Macro-F1 (%)</text>
+<line x1="210.0" y1="77" x2="210.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="210.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">0%</text>
+<line x1="336.0" y1="77" x2="336.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="336.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">20%</text>
+<line x1="462.0" y1="77" x2="462.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="462.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">40%</text>
+<line x1="588.0" y1="77" x2="588.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="588.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">60%</text>
+<line x1="714.0" y1="77" x2="714.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="714.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">80%</text>
+<line x1="840.0" y1="77" x2="840.0" y2="345" stroke="#E2E8F0" stroke-dasharray="3,3"/>
+<text x="840.0" y="365" text-anchor="middle" font-family="Segoe UI, Arial" font-size="11" fill="#718096">100%</text>
+<rect x="15" y="81" width="890" height="48" rx="4" fill="#FFFFFF"/>
+<text x="198" y="109" text-anchor="end" font-family="Segoe UI, Arial" font-size="13" font-weight="normal" fill="#1A202C">CE (Baseline)</text>
+<rect x="210" y="89" width="48.8" height="10" rx="2" fill="#E05A47"/>
+<text x="263.8" y="98" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">7.8</text>
+<rect x="210" y="102" width="88.7" height="10" rx="2" fill="#2B6CB0"/>
+<text x="303.7" y="111" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">14.1</text>
+<rect x="210" y="115" width="280.3" height="10" rx="2" fill="#2F855A"/>
+<text x="495.3" y="124" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">44.5</text>
+<rect x="15" y="133" width="890" height="48" rx="4" fill="#F7FAFC"/>
+<text x="198" y="161" text-anchor="end" font-family="Segoe UI, Arial" font-size="13" font-weight="normal" fill="#1A202C">Logit Adj.</text>
+<rect x="210" y="141" width="337.0" height="10" rx="2" fill="#E05A47"/>
+<text x="552.0" y="150" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">53.5</text>
+<rect x="210" y="154" width="278.7" height="10" rx="2" fill="#2B6CB0"/>
+<text x="493.7" y="163" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">44.2</text>
+<rect x="210" y="167" width="348.2" height="10" rx="2" fill="#2F855A"/>
+<text x="563.2" y="176" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">55.3</text>
+<rect x="15" y="185" width="890" height="48" rx="4" fill="#FFFFFF"/>
+<text x="198" y="213" text-anchor="end" font-family="Segoe UI, Arial" font-size="13" font-weight="normal" fill="#1A202C">GCL (Cheung'22)</text>
+<rect x="210" y="193" width="200.2" height="10" rx="2" fill="#E05A47"/>
+<text x="415.2" y="202" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">31.8</text>
+<rect x="210" y="206" width="249.6" height="10" rx="2" fill="#2B6CB0"/>
+<text x="464.6" y="215" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">39.6</text>
+<rect x="210" y="219" width="346.4" height="10" rx="2" fill="#2F855A"/>
+<text x="561.4" y="228" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">55.0</text>
+<rect x="15" y="237" width="890" height="48" rx="4" fill="#F7FAFC"/>
+<text x="198" y="265" text-anchor="end" font-family="Segoe UI, Arial" font-size="13" font-weight="normal" fill="#1A202C">GCL + H2T</text>
+<rect x="210" y="245" width="302.8" height="10" rx="2" fill="#E05A47"/>
+<text x="517.8" y="254" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">48.1</text>
+<rect x="210" y="258" width="276.0" height="10" rx="2" fill="#2B6CB0"/>
+<text x="491.0" y="267" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">43.8</text>
+<rect x="210" y="271" width="344.3" height="10" rx="2" fill="#2F855A"/>
+<text x="559.3" y="280" font-family="Segoe UI, Arial" font-size="10" font-weight="normal" fill="#2D3748">54.7</text>
+<rect x="15" y="289" width="890" height="48" rx="4" fill="#EBF8FF"/>
+<text x="198" y="317" text-anchor="end" font-family="Segoe UI, Arial" font-size="13" font-weight="bold" fill="#1A202C">Ours (GCL + VG-H2T)</text>
+<rect x="210" y="297" width="297.9" height="10" rx="2" fill="#E05A47"/>
+<text x="512.9" y="306" font-family="Segoe UI, Arial" font-size="10" font-weight="bold" fill="#2D3748">47.3</text>
+<rect x="210" y="310" width="276.5" height="10" rx="2" fill="#2B6CB0"/>
+<text x="491.5" y="319" font-family="Segoe UI, Arial" font-size="10" font-weight="bold" fill="#2D3748">43.9</text>
+<rect x="210" y="323" width="348.4" height="10" rx="2" fill="#2F855A"/>
+<text x="563.4" y="332" font-family="Segoe UI, Arial" font-size="10" font-weight="bold" fill="#2D3748">55.3</text>
+</svg>

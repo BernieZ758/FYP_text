@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="440" viewBox="0 0 760 440">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="320" y="32" text-anchor="middle" font-family="Segoe UI, Arial" font-size="16" font-weight="bold" fill="#1A202C">mvsa: Unhappy Recall (%) Across Escalating Imbalance Ratios</text>
+<line x1="75" y1="380.0" x2="565" y2="380.0" stroke="#E2E8F0"/>
+<text x="65" y="384.0" text-anchor="end" font-family="Segoe UI, Arial" font-size="11" fill="#4A5568">0%</text>
+<line x1="75" y1="305.9" x2="565" y2="305.9" stroke="#E2E8F0"/>
+<text x="65" y="309.9" text-anchor="end" font-family="Segoe UI, Arial" font-size="11" fill="#4A5568">20%</text>
+<line x1="75" y1="231.8" x2="565" y2="231.8" stroke="#E2E8F0"/>
+<text x="65" y="235.8" text-anchor="end" font-family="Segoe UI, Arial" font-size="11" fill="#4A5568">40%</text>
+<line x1="75" y1="157.6" x2="565" y2="157.6" stroke="#E2E8F0"/>
+<text x="65" y="161.6" text-anchor="end" font-family="Segoe UI, Arial" font-size="11" fill="#4A5568">60%</text>
+<line x1="75" y1="83.5" x2="565" y2="83.5" stroke="#E2E8F0"/>
+<text x="65" y="87.5" text-anchor="end" font-family="Segoe UI, Arial" font-size="11" fill="#4A5568">80%</text>
+<text x="75.0" y="404" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">IR=8.71</text>
+<text x="320.0" y="404" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">IR=19.99</text>
+<text x="565.0" y="404" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" fill="#2D3748">IR=50.03</text>
+<text x="320.0" y="428" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" font-weight="bold" fill="#2D3748">Training Imbalance Ratio (Max Head / Unhappy Tail)</text>
+<text x="20" y="222.5" transform="rotate(-90, 20, 222.5)" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" font-weight="bold" fill="#2D3748">Unhappy Recall (%)</text>
+<polyline fill="none" stroke="#A0AEC0" stroke-width="2.2" points="75.0,239.2 320.0,311.1 565.0,351.3"/>
+<circle cx="75.0" cy="239.2" r="4.5" fill="#A0AEC0"/>
+<circle cx="320.0" cy="311.1" r="4.5" fill="#A0AEC0"/>
+<circle cx="565.0" cy="351.3" r="4.5" fill="#A0AEC0"/>
+<line x1="581" y1="75" x2="603" y2="75" stroke="#A0AEC0" stroke-width="2.2"/>
+<text x="609" y="79" font-family="Segoe UI, Arial" font-size="12" fill="#1A202C">CE (Baseline)</text>
+<polyline fill="none" stroke="#ED8936" stroke-width="2.2" points="75.0,132.9 320.0,138.7 565.0,181.8"/>
+<circle cx="75.0" cy="132.9" r="4.5" fill="#ED8936"/>
+<circle cx="320.0" cy="138.7" r="4.5" fill="#ED8936"/>
+<circle cx="565.0" cy="181.8" r="4.5" fill="#ED8936"/>
+<line x1="581" y1="103" x2="603" y2="103" stroke="#ED8936" stroke-width="2.2"/>
+<text x="609" y="107" font-family="Segoe UI, Arial" font-size="12" fill="#1A202C">Logit Adj.</text>
+<polyline fill="none" stroke="#38A169" stroke-width="2.2" points="75.0,178.9 320.0,173.2 565.0,262.2"/>
+<circle cx="75.0" cy="178.9" r="4.5" fill="#38A169"/>
+<circle cx="320.0" cy="173.2" r="4.5" fill="#38A169"/>
+<circle cx="565.0" cy="262.2" r="4.5" fill="#38A169"/>
+<line x1="581" y1="131" x2="603" y2="131" stroke="#38A169" stroke-width="2.2"/>
+<text x="609" y="135" font-family="Segoe UI, Arial" font-size="12" fill="#1A202C">GCL (Cheung'22)</text>
+<polyline fill="none" stroke="#805AD5" stroke-width="2.2" points="75.0,158.8 320.0,173.2 565.0,201.9"/>
+<circle cx="75.0" cy="158.8" r="4.5" fill="#805AD5"/>
+<circle cx="320.0" cy="173.2" r="4.5" fill="#805AD5"/>
+<circle cx="565.0" cy="201.9" r="4.5" fill="#805AD5"/>
+<line x1="581" y1="159" x2="603" y2="159" stroke="#805AD5" stroke-width="2.2"/>
+<text x="609" y="163" font-family="Segoe UI, Arial" font-size="12" fill="#1A202C">GCL + H2T</text>
+<polyline fill="none" stroke="#E53E3E" stroke-width="3.2" points="75.0,155.9 320.0,173.2 565.0,204.8"/>
+<circle cx="75.0" cy="155.9" r="4.5" fill="#E53E3E"/>
+<circle cx="320.0" cy="173.2" r="4.5" fill="#E53E3E"/>
+<circle cx="565.0" cy="204.8" r="4.5" fill="#E53E3E"/>
+<line x1="581" y1="187" x2="603" y2="187" stroke="#E53E3E" stroke-width="3.2"/>
+<text x="609" y="191" font-family="Segoe UI, Arial" font-size="12" fill="#1A202C">Ours (GCL + VG-H2T)</text>
+</svg>

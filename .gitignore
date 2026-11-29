@@ -1,0 +1,32 @@
+# Virtual environments & caches
+.venv/
+.uv-cache/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Raw & preprocessed datasets (keep only datasets/README.md)
+datasets/*
+!datasets/README.md
+
+# Legacy scripts, pretrained weights, and vendored packages
+experiments/
+
+# Feature caches & generated submission archives
+outputs/cache/
+*.zip
+
+# Handbook PDF & personal working notes
+get_file.pdf
+FYP 要求与时间节点.md
+HKBU Cheung 长尾数据方法初步整理.md
+Unhappy 长尾情绪分类数据集评估.md
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

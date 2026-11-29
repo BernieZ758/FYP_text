@@ -1,0 +1,13 @@
+# Tested on Python 3.11.4 + NVIDIA GeForce RTX 4060 Laptop GPU (CUDA 12.8)
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.9.1+cu128
+torchvision==0.24.1+cu128
+transformers==5.24.1
+tokenizers==0.23.3
+huggingface-hub==2.5.0
+safetensors==0.8.0
+numpy==2.4.6
+openpyxl==3.1.5
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+av==18.1.1
