@@ -32,7 +32,7 @@ Final Year Project/
 │   ├── multimodal.py               # Aligned Text (MiniLM) + Visual (R3D-18) + Audio (128-d Prosody) loader
 │   ├── metrics.py                  # Per-class Recall/Prec/F1, Macro-F1, UAR, G-Mean & Confusion Matrix
 │   └── visualize.py                # Zero-dependency SVG comparison & IR degradation curve plots
-├── datasets/                       # Local benchmarks (MVSA-Multiple, MELD, EComReviews-BD, EmoWOZ)
+├── datasets/                       # Local benchmarks (MVSA-Multiple, MELD, EComReviews-BD, EmoWOZ, DailyDialog)
 ├── experiments/                    # Legacy baseline scripts & local model weights (all-MiniLM-L6-v2, r3d_18)
 └── outputs/
     ├── first_progress_1130/        # Single-seed exploration CSVs, JSON logs, SVG charts & report
@@ -127,6 +127,9 @@ datasets/
 ├── MVSA-Multiple/CLMLF/{train,dev,test}.json
 ├── EComReviews-BD/Product_Reviews_ENGLISH.xlsx
 ├── EmoWOZ/{data-split.json,emowoz-multiwoz.json,emowoz-dialmage.json}
+├── DailyDialog/
+│   ├── {train,validation,test}/dialogues_{text,emotion,act}_*.txt
+│   └── dialogues_{text,emotion,act,topic}.txt
 └── MELD/
     ├── {train,dev,test}_sent_emo.csv
     └── three-class-clips/{train,dev,test}/dia*_utt*.mp4
@@ -152,6 +155,7 @@ Using the project's `.venv` Python (`Python 3.11 + CUDA 12.8`):
 .\.venv\Scripts\python.exe run_experiments.py --dataset ecomreviews --seeds 42 --epochs 4 --tag first_progress_1130
 .\.venv\Scripts\python.exe run_experiments.py --dataset meld --seeds 42 --epochs 4 --tag first_progress_1130
 .\.venv\Scripts\python.exe run_experiments.py --dataset emowoz_multiwoz --seeds 42 --epochs 3 --batch-size 128 --tag first_progress_1130
+.\.venv\Scripts\python.exe run_experiments.py --dataset dailydialog --seeds 42 --epochs 3 --batch-size 128 --tag dailydialog_pilot
 
 # 2. Controlled Imbalance Ratio (IR) degradation curve
 .\.venv\Scripts\python.exe run_experiments.py --dataset mvsa --imbalance-ratios 0.0 20.0 50.0 --methods ce logit_adj gcl gcl_h2t gcl_vgh2t --seeds 42 --epochs 4 --tag first_progress_1130_ircurve

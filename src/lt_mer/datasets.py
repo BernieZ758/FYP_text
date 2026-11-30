@@ -13,6 +13,17 @@ from .config import CLASS_NAMES, DATASETS_DIR, TAIL_CLASS_INDEX
 SPLITS = ("train", "dev", "test")
 SENTIMENT_TO_IDX = {"positive": 0, "neutral": 1, "negative": 2}
 
+# DailyDialog raw labels: 0=no emotion, 1=anger, 2=disgust, 3=fear,
+# 4=happiness, 5=sadness, 6=surprise. Surprise is excluded from the 3-class task.
+DAILYDIALOG_EMOTION_TO_LABEL = {
+    0: 1,  # no emotion -> Neutral
+    4: 0,  # happiness -> Happy
+    1: 2,  # anger -> Unhappy
+    2: 2,  # disgust -> Unhappy
+    3: 2,  # fear -> Unhappy
+    5: 2,  # sadness -> Unhappy
+}
+
 
 @dataclass
 class EmotionSample:
@@ -221,7 +232,62 @@ def load_mvsa() -> Dict[str, List[EmotionSample]]:
     return output
 
 
+def load_dailydialog() -> Dict[str, List[EmotionSample]]:
+    """DailyDialog (Li et al., IJCNLP 2017) mapped to Happy / Neutral / Unhappy.
+
+    Official splits: 11,118 train / 1,000 validation / 1,000 test dialogues.
+    Raw labels: 0=no emotion, 1=anger, 2=disgust, 3=fear, 4=happiness,
+    5=sadness, 6=surprise. Surprise utterances are excluded; the remaining
+    labels are mapped to Happy (4), Neutral (0), and Unhappy (1, 2, 3, 5).
+    """
+    folder = DATASETS_DIR / "DailyDialog"
+    split_dirs = {"train": "train", "dev": "validation", "test": "test"}
+    output: Dict[str, List[EmotionSample]] = {s: [] for s in SPLITS}
+    skipped_dialogues = 0
+
+    for split, subdir in split_dirs.items():
+        text_path = folder / subdir / f"dialogues_{subdir}.txt"
+        emotion_path = folder / subdir / f"dialogues_emotion_{subdir}.txt"
+        with text_path.open(encoding="utf-8", errors="replace") as text_file, emotion_path.open(
+            encoding="utf-8", errors="replace"
+        ) as emotion_file:
+            for dlg_idx, (text_line, emotion_line) in enumerate(zip(text_file, emotion_file)):
+                parts = text_line.rstrip("\r\n").split("__eou__")
+                while parts and not parts[-1].strip():
+                    parts.pop()
+                utterances = [p.strip() for p in parts]
+                emotions = [int(x) for x in emotion_line.split()]
+
+                # One official training dialogue has an unlabeled extra trailing
+                # utterance (12 texts vs 11 emotion labels). Drop the extra text
+                # to preserve the official label count.
+                if len(utterances) == len(emotions) + 1:
+                    utterances = utterances[:-1]
+                elif len(emotions) == len(utterances) + 1:
+                    emotions = emotions[:-1]
+                elif len(utterances) != len(emotions):
+                    skipped_dialogues += 1
+                    continue
+
+                for utt_idx, (utterance, emotion) in enumerate(zip(utterances, emotions)):
+                    label = DAILYDIALOG_EMOTION_TO_LABEL.get(emotion)
+                    if label is None or not utterance:
+                        continue
+                    output[split].append(
+                        EmotionSample(
+                            sample_id=f"dd_{split}_{dlg_idx}_{utt_idx}",
+                            text=utterance,
+                            label=label,
+                        )
+                    )
+
+    if skipped_dialogues:
+        print(f"[DailyDialog] skipped {skipped_dialogues} misaligned dialogues")
+    return output
+
+
 DATASET_LOADERS = {
+    "dailydialog": load_dailydialog,
     "meld": lambda: load_meld(require_video=True),
     "mvsa": load_mvsa,
     "ecomreviews": load_ecomreviews,
