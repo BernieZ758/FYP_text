@@ -1,0 +1,13 @@
+{
+  "backbone": "D:\\34983\\Final Year Project\\experiments\\models\\all-MiniLM-L6-v2",
+  "seed": [
+    42,
+    52,
+    62
+  ],
+  "epochs": 18,
+  "train_batch": 512,
+  "learning_rate": 0.002,
+  "logit_scale": 30,
+  "max_length": 128
+}

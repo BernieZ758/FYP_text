@@ -33,6 +33,9 @@ class TrainConfig:
     head_lr: float = 5e-4
     weight_decay: float = 0.01
     unfreeze_layers: int = 4  # Number of top transformer layers to fine-tune (-1 for all)
+    gradient_accumulation: int = 1
+    selection_metric: str = "composite_score"
+    length_bucketing: bool = False
 
     # Stage 2: Classifier retraining (H2T / VG-H2T)
     stage2_epochs: int = 15

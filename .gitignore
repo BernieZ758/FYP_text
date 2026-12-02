@@ -30,3 +30,12 @@ Unhappy 长尾情绪分类数据集评估.md
 Thumbs.db
 .vscode/
 .idea/
+
+# Redundant sample-ID dumps, empty audit folders, tensor logs, and local progress watcher
+outputs/**/*_samples.json
+outputs/controlled_text_audit_*/
+outputs/**/*.pt
+outputs/**/*.npz
+watch_fyp_progress.cmd
+watch_fyp_progress.html
+watch_fyp_progress.ps1

@@ -147,6 +147,31 @@ After placing datasets, run a fast CPU dataset audit to verify paths and splits:
 
 ## 6. Reproduction Commands
 
+### Fixed-size text imbalance curves
+
+Place the [RoBERTa-base checkpoint and tokenizer files](https://huggingface.co/FacebookAI/roberta-base/tree/main) in `experiments/models/roberta-base/`. The runner uses CUDA for frozen, mean-pooled target-utterance representations and trains only a cosine head with cross-entropy.
+
+```powershell
+python -B run_controlled_text.py --audit-only --output outputs/controlled_text_audit
+python -B run_controlled_text.py --output outputs/controlled_text_roberta
+```
+
+Each dataset has five conditions with 4,800 distinct training items per condition and seeds 42, 52, and 62. The sampled Unhappy sets are nested within each seed. EmoWOZ sampling preserves source proportions within classes up to rounding. The fixed balanced test uses 250 items per class; the natural test evaluates all retained test items. The runner writes sample IDs, per-seed scores and confusion matrices, and means and standard deviations.
+
+DailyDialog matches dialogues after aligning labeled turns, applying Unicode NFKC normalization and casefolding, deleting characters in Unicode punctuation categories, and collapsing whitespace. The split priority is test, development, then training. Within the highest-priority split for a dialogue, keep one copy when the raw emotion labels agree and discard the group when they conflict. EmoWOZ deduplicates official dialogue IDs within each source using the same priority and excludes empty target sentences.
+
+### Natural long-tail comparison
+
+```powershell
+python -B run_natural_text.py --output outputs/natural_roberta
+python -B run_natural_text.py --controlled-check --output outputs/controlled_text_top4
+python -B run_natural_text.py --datasets meld_video --output outputs/natural_meld_video
+```
+
+The text comparison fine-tunes four RoBERTa layers for three epochs with an effective batch size of 32. CE, training-time logit adjustment, and the KPS+GA text adaptation are trained independently. The CE checkpoint also initializes the random oversampling, H2T, VG-H2T, and VG-H2T without gating branches. These branches use the same optimizer, augmentation budget, and unweighted cross-entropy without the legacy anchor penalty. Checkpoints are selected on natural development macro-F1, including the initial head for Stage 2; epoch 0 records an unchanged head. The controlled check uses three fixed epochs and verifies IR 1 and 19.5 without development-based checkpoint selection. MELD uses frozen R3D-18 video features and Joy/Neutral/Sadness labels.
+
+The runner appends per-seed results to `runs.jsonl` and updates `summary.csv` after each completed configuration. Use `--resume` with the same command and output path after an interrupted run.
+
 Using the project's `.venv` Python (`Python 3.11 + CUDA 12.8`):
 
 ```powershell

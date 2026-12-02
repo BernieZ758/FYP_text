@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import random
 from typing import Dict, List, Optional
+import unicodedata
 
 from .config import CLASS_NAMES, DATASETS_DIR, TAIL_CLASS_INDEX
 
@@ -97,7 +98,7 @@ def load_ecomreviews() -> Dict[str, List[EmotionSample]]:
     return _hash_group_split(raw_rows)
 
 
-def load_emowoz(subset: str = "all") -> Dict[str, List[EmotionSample]]:
+def load_emowoz(subset: str = "all", *, target_only: bool = False) -> Dict[str, List[EmotionSample]]:
     """EmoWOZ task-oriented customer service dialogues with official dialogue-level splits."""
     folder = DATASETS_DIR / "EmoWOZ"
     if subset == "multiwoz":
@@ -108,29 +109,40 @@ def load_emowoz(subset: str = "all") -> Dict[str, List[EmotionSample]]:
         sources = ["dialmage", "multiwoz"]
     split_map = _read_json(folder / "data-split.json")
     output: Dict[str, List[EmotionSample]] = {s: [] for s in SPLITS}
+    seen = set()
 
     for source in sources:
         docs = _read_json(folder / f"emowoz-{source}.json")
-        for split in SPLITS:
+        for split in reversed(SPLITS) if target_only else SPLITS:
             for dlg_id in split_map[split][source]:
+                if target_only:
+                    key = (source, dlg_id)
+                    if key in seen:
+                        continue
+                    seen.add(key)
                 log = docs[dlg_id]["log"]
                 for turn_idx, turn in enumerate(log):
                     gold = next((e for e in turn.get("emotion", []) if "sentiment" in e), None)
                     if gold is None:
                         continue
-                    # Reconstruct up to 3 preceding turns with speaker role markers
-                    ctx_parts = []
-                    for j in range(max(0, turn_idx - 3), turn_idx + 1):
-                        t_text = log[j].get("text", "").strip()
-                        if t_text:
-                            role = "User" if any("sentiment" in e for e in log[j].get("emotion", [])) or j == turn_idx else "Agent"
-                            ctx_parts.append(f"{role}: {t_text}")
+                    text = turn.get("text", "").strip()
+                    if not target_only:
+                        # Reconstruct up to three preceding turns with speaker role markers.
+                        ctx_parts = []
+                        for j in range(max(0, turn_idx - 3), turn_idx + 1):
+                            t_text = log[j].get("text", "").strip()
+                            if t_text:
+                                role = "User" if any("sentiment" in e for e in log[j].get("emotion", [])) or j == turn_idx else "Agent"
+                                ctx_parts.append(f"{role}: {t_text}")
+                        text = " | ".join(ctx_parts)
                     # EmoWOZ sentiment: 0=neutral, 1=negative, 2=positive -> map to 0=Happy, 1=Neutral, 2=Unhappy
                     mapped_label = {2: 0, 0: 1, 1: 2}[gold["sentiment"]]
+                    if target_only and not text:
+                        continue
                     output[split].append(
                         EmotionSample(
                             sample_id=f"{source}:{dlg_id}:{turn_idx}",
-                            text=" | ".join(ctx_parts),
+                            text=text,
                             label=mapped_label,
                         )
                     )
@@ -232,7 +244,7 @@ def load_mvsa() -> Dict[str, List[EmotionSample]]:
     return output
 
 
-def load_dailydialog() -> Dict[str, List[EmotionSample]]:
+def load_dailydialog(*, deduplicate_dialogues: bool = False) -> Dict[str, List[EmotionSample]]:
     """DailyDialog (Li et al., IJCNLP 2017) mapped to Happy / Neutral / Unhappy.
 
     Official splits: 11,118 train / 1,000 validation / 1,000 test dialogues.
@@ -244,14 +256,20 @@ def load_dailydialog() -> Dict[str, List[EmotionSample]]:
     split_dirs = {"train": "train", "dev": "validation", "test": "test"}
     output: Dict[str, List[EmotionSample]] = {s: [] for s in SPLITS}
     skipped_dialogues = 0
+    seen = set()
+    removed_punctuation = dict.fromkeys(
+        code for code in range(0x110000) if unicodedata.category(chr(code)).startswith("P")
+    ) if deduplicate_dialogues else {}
 
-    for split, subdir in split_dirs.items():
+    for split in reversed(SPLITS) if deduplicate_dialogues else SPLITS:
+        subdir = split_dirs[split]
         text_path = folder / subdir / f"dialogues_{subdir}.txt"
         emotion_path = folder / subdir / f"dialogues_emotion_{subdir}.txt"
+        dialogues = defaultdict(list)
         with text_path.open(encoding="utf-8", errors="replace") as text_file, emotion_path.open(
             encoding="utf-8", errors="replace"
         ) as emotion_file:
-            for dlg_idx, (text_line, emotion_line) in enumerate(zip(text_file, emotion_file)):
+            for dlg_idx, (text_line, emotion_line) in enumerate(zip(text_file, emotion_file, strict=True)):
                 parts = text_line.rstrip("\r\n").split("__eou__")
                 while parts and not parts[-1].strip():
                     parts.pop()
@@ -269,17 +287,25 @@ def load_dailydialog() -> Dict[str, List[EmotionSample]]:
                     skipped_dialogues += 1
                     continue
 
-                for utt_idx, (utterance, emotion) in enumerate(zip(utterances, emotions)):
-                    label = DAILYDIALOG_EMOTION_TO_LABEL.get(emotion)
-                    if label is None or not utterance:
-                        continue
-                    output[split].append(
-                        EmotionSample(
-                            sample_id=f"dd_{split}_{dlg_idx}_{utt_idx}",
-                            text=utterance,
-                            label=label,
-                        )
+                key = dlg_idx
+                if deduplicate_dialogues:
+                    key = tuple(
+                        " ".join(unicodedata.normalize("NFKC", turn).casefold().translate(removed_punctuation).split())
+                        for turn in utterances
                     )
+                if key not in seen:
+                    dialogues[key].append((dlg_idx, utterances, tuple(emotions)))
+
+        if deduplicate_dialogues:
+            seen.update(dialogues)
+        for duplicates in dialogues.values():
+            if len({row[2] for row in duplicates}) > 1:
+                continue
+            dlg_idx, utterances, emotions = duplicates[0]
+            for utt_idx, (utterance, emotion) in enumerate(zip(utterances, emotions, strict=True)):
+                label = DAILYDIALOG_EMOTION_TO_LABEL.get(emotion)
+                if label is not None and utterance:
+                    output[split].append(EmotionSample(f"dd_{split}_{dlg_idx}_{utt_idx}", utterance, label))
 
     if skipped_dialogues:
         print(f"[DailyDialog] skipped {skipped_dialogues} misaligned dialogues")

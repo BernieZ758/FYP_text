@@ -149,6 +149,13 @@ def synthesize_h2t_features(
         dim=-1,
     )
 
+    if mode == "oversampling":
+        indices = torch.randint(len(tail_feats), (budget,), device=features.device)
+        extra = tail_feats[indices]
+        return torch.cat([features, extra]), torch.cat([labels, labels.new_full((budget,), tail_class)]), {
+            "synthesized": budget, "acceptance_rate": None, "fallback_copies": 0,
+        }
+
     if mode == "h2t":
         # Vanilla H2T (AAAI 2024): uniform head donor sampling + random dimension fusion
         anchor_idx = torch.randint(0, len(tail_feats), (budget,), device=features.device)
@@ -172,11 +179,12 @@ def synthesize_h2t_features(
     proposed_total = 0
     accepted_total = 0
 
-    # Precompute k-NN context donors inside Neutral pool for fast semantic matching
+    # Bound the similarity matrix memory on full natural training sets.
     if len(neutral_feats) > 0:
-        sim_matrix = tail_feats @ neutral_feats.T  # [N_tail, N_neutral]
         top_k = min(16, len(neutral_feats))
-        knn_neutral_idx = torch.topk(sim_matrix, k=top_k, dim=-1).indices
+        knn_neutral_idx = torch.cat([
+            (chunk @ neutral_feats.T).topk(top_k, dim=-1).indices for chunk in tail_feats.split(256)
+        ])
     else:
         top_k = 1
         knn_neutral_idx = None
@@ -214,7 +222,7 @@ def synthesize_h2t_features(
         orig_margin = orig_sim[:, tail_class] - orig_sim[:, :2].max(dim=-1).values
         cand_margin = cand_sim[:, tail_class] - cand_sim[:, :2].max(dim=-1).values
         min_allowed = torch.minimum(orig_margin - 0.02, torch.full_like(orig_margin, -0.01))
-        keep = cand_margin >= min_allowed
+        keep = cand_margin >= min_allowed if mode != "vgh2t_no_gate" else torch.ones_like(cand_margin, dtype=torch.bool)
 
         kept = candidates[keep]
         proposed_total += rem
@@ -230,4 +238,8 @@ def synthesize_h2t_features(
     new_x = torch.cat([features, syn_all], dim=0)
     new_y = torch.cat([labels, labels.new_full((budget,), tail_class)], dim=0)
     rate = float(accepted_total / max(1, proposed_total))
-    return new_x, new_y, {"synthesized": budget, "acceptance_rate": round(rate, 4)}
+    return new_x, new_y, {
+        "synthesized": budget,
+        "acceptance_rate": round(rate, 4) if mode != "vgh2t_no_gate" else None,
+        "fallback_copies": budget - accepted_total,
+    }

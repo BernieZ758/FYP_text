@@ -75,6 +75,7 @@ def evaluate_text_model(
     device: torch.device,
     batch_size: int = 128,
     extract_features: bool = False,
+    balanced_indices: list[int] | None = None,
 ) -> Tuple[Dict[str, object], torch.Tensor | None]:
     model.eval()
     ids, mask, labels = dataset_tensors
@@ -84,6 +85,8 @@ def evaluate_text_model(
     for start in range(0, len(labels), batch_size):
         b_ids = ids[start : start + batch_size].to(device, non_blocking=True)
         b_mask = mask[start : start + batch_size].to(device, non_blocking=True)
+        width = int(mask[start : start + batch_size].sum(dim=1).max())
+        b_ids, b_mask = b_ids[:, :width], b_mask[:, :width]
         with torch.amp.autocast("cuda", enabled=(device.type == "cuda"), dtype=torch.float16):
             cos_theta, z = model(b_ids, b_mask)
         all_logits.append((scale * cos_theta.float()).cpu())
@@ -92,6 +95,8 @@ def evaluate_text_model(
 
     logits_cat = torch.cat(all_logits, dim=0)
     metrics = compute_metrics(logits_cat, labels)
+    if balanced_indices is not None:
+        metrics["balanced_test"] = compute_metrics(logits_cat[balanced_indices], labels[balanced_indices])
     feats_cat = torch.cat(all_feats, dim=0) if extract_features else None
     return metrics, feats_cat
 
@@ -108,6 +113,9 @@ def run_stage2_retraining(
     cfg: TrainConfig,
     seed: int,
     device: torch.device,
+    *,
+    plain_ce: bool = False,
+    balanced_indices: list[int] | None = None,
 ) -> Tuple[Dict[str, object], Dict[str, object], dict]:
     """Decoupled Stage-2 Classifier Retraining with class-balanced batches & anchor regularization."""
     set_seed(seed + 1000)
@@ -135,6 +143,7 @@ def run_stage2_retraining(
     with torch.no_grad():
         best_dev = compute_metrics((cfg.cosine_scale * head(x_dev)).cpu(), dev_labels)
         best_weight = deepcopy(head.weight.detach())
+    best_epoch = 0
 
     cls_counts = torch.bincount(aug_y, minlength=3).float().clamp_min(1.0)
     cls_w = (cls_counts.max() / cls_counts).pow(0.25)
@@ -142,15 +151,15 @@ def run_stage2_retraining(
     batch_size = 256
     optimizer = torch.optim.AdamW(head.parameters(), lr=5e-4, weight_decay=1e-4)
 
-    for _ in range(cfg.stage2_epochs):
+    for epoch in range(1, cfg.stage2_epochs + 1):
         head.train()
         perm = torch.randperm(len(aug_y), device=device)
         for batch_idx in perm.split(batch_size):
             logits = cfg.cosine_scale * head(aug_x[batch_idx])
-            ce_loss = F.cross_entropy(logits, aug_y[batch_idx], weight=cls_w)
-            w_norm = F.normalize(head.weight, dim=-1)
-            anchor_reg = 0.02 * ((w_norm - init_w_norm) ** 2).sum()
-            loss = ce_loss + anchor_reg
+            loss = F.cross_entropy(logits, aug_y[batch_idx], weight=None if plain_ce else cls_w)
+            if not plain_ce:
+                w_norm = F.normalize(head.weight, dim=-1)
+                loss = loss + 0.02 * ((w_norm - init_w_norm) ** 2).sum()
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
@@ -158,16 +167,20 @@ def run_stage2_retraining(
         head.eval()
         with torch.no_grad():
             cur_dev = compute_metrics((cfg.cosine_scale * head(x_dev)).cpu(), dev_labels)
-            if cur_dev["composite_score"] >= best_dev["composite_score"]:
+            if cur_dev[cfg.selection_metric] >= best_dev[cfg.selection_metric]:
                 best_dev = cur_dev
                 best_weight = deepcopy(head.weight.detach())
+                best_epoch = epoch
 
     with torch.no_grad():
         head.weight.copy_(best_weight)
         final_dev = compute_metrics((cfg.cosine_scale * head(x_dev)).cpu(), dev_labels)
-        final_test = compute_metrics((cfg.cosine_scale * head(x_test)).cpu(), test_labels)
+        test_logits = (cfg.cosine_scale * head(x_test)).cpu()
+        final_test = compute_metrics(test_logits, test_labels)
+        if balanced_indices is not None:
+            final_test["balanced_test"] = compute_metrics(test_logits[balanced_indices], test_labels[balanced_indices])
 
-    return final_dev, final_test, aug_info
+    return final_dev, final_test, {**aug_info, "best_epoch": best_epoch}
 
 
 def _train_stage1_text(
@@ -176,6 +189,9 @@ def _train_stage1_text(
     cfg: TrainConfig,
     seed: int,
     extract_features: bool,
+    *,
+    balanced_indices: list[int] | None = None,
+    select_on_dev: bool = True,
 ) -> dict:
     """Train Stage-1 text encoder + cosine classifier and optionally extract embeddings."""
     set_seed(seed)
@@ -212,7 +228,7 @@ def _train_stage1_text(
         shuffle=True,
         drop_last=False,
     )
-    total_steps = max(1, len(loader) * cfg.epochs)
+    total_steps = max(1, math.ceil(len(loader) / cfg.gradient_accumulation) * cfg.epochs)
     warmup_steps = max(1, int(0.1 * total_steps))
 
     def lr_lambda(step: int) -> float:
@@ -227,37 +243,59 @@ def _train_stage1_text(
 
     best_dev_metrics = None
     best_state = None
+    lengths = tr_mask.sum(dim=1) if cfg.length_bucketing else None
 
     for epoch in range(cfg.epochs):
         model.train()
-        for b_ids, b_mask, b_y in loader:
-            b_ids = b_ids.to(device, non_blocking=True)
-            b_mask = b_mask.to(device, non_blocking=True)
+        batches = loader
+        if lengths is not None:
+            generator = torch.Generator().manual_seed(seed + epoch)
+            order = torch.randperm(len(lengths), generator=generator)
+            order = order[lengths[order].argsort(stable=True)]
+            buckets = order.split(cfg.batch_size)
+            batches = (
+                (tr_ids[indices], tr_mask[indices], tr_labels[indices])
+                for index in torch.randperm(len(buckets), generator=generator)
+                for indices in (buckets[index],)
+            )
+        optimizer.zero_grad(set_to_none=True)
+        for step, (b_ids, b_mask, b_y) in enumerate(batches, start=1):
+            width = int(b_mask.sum(dim=1).max())
+            b_ids = b_ids[:, :width].to(device, non_blocking=True)
+            b_mask = b_mask[:, :width].to(device, non_blocking=True)
             b_y = b_y.to(device, non_blocking=True)
 
-            optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=use_fp16, dtype=torch.float16):
                 cos_theta, _ = model(b_ids, b_mask)
                 loss = criterion(cos_theta.float(), b_y, epoch=epoch)
 
-            scaler.scale(loss).backward()
+            remaining = len(loader) - ((step - 1) // cfg.gradient_accumulation) * cfg.gradient_accumulation
+            scaler.scale(loss / min(cfg.gradient_accumulation, remaining)).backward()
+            if step % cfg.gradient_accumulation and step != len(loader):
+                continue
             scaler.unscale_(optimizer)
             nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             scaler.step(optimizer)
             scaler.update()
             scheduler.step()
+            optimizer.zero_grad(set_to_none=True)
 
         dev_metrics, _ = evaluate_text_model(model, tokenized_splits["dev"], cfg.cosine_scale, device)
-        if best_dev_metrics is None or dev_metrics["composite_score"] >= best_dev_metrics["composite_score"]:
+        if balanced_indices is not None:
+            print(f"{cfg.dataset} seed={seed} {stage1_loss_name} epoch={epoch + 1}/{cfg.epochs}: "
+                  f"dev Macro-F1={dev_metrics['macro_f1']:.4f} ({time.perf_counter() - t0:.0f}s)", flush=True)
+        if not select_on_dev or best_dev_metrics is None or dev_metrics[cfg.selection_metric] >= best_dev_metrics[cfg.selection_metric]:
             best_dev_metrics = dev_metrics
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            best_epoch = epoch + 1
 
     model.load_state_dict(best_state)
     dev_final, dev_feats = evaluate_text_model(
         model, tokenized_splits["dev"], cfg.cosine_scale, device, extract_features=extract_features
     )
     test_final, test_feats = evaluate_text_model(
-        model, tokenized_splits["test"], cfg.cosine_scale, device, extract_features=extract_features
+        model, tokenized_splits["test"], cfg.cosine_scale, device, extract_features=extract_features,
+        balanced_indices=balanced_indices,
     )
     train_feats = None
     if extract_features:
@@ -278,6 +316,7 @@ def _train_stage1_text(
         "test_feats": test_feats,
         "init_weight": model.classifier.weight.detach().cpu().clone(),
         "stage1_seconds": stage1_seconds,
+        "best_epoch": best_epoch,
     }
 
 
@@ -464,9 +503,10 @@ def _train_stage1_multimodal(
         with torch.no_grad():
             dev_cos, _, _ = model(dev_gpu)
             cur_dev = compute_metrics((cfg.cosine_scale * dev_cos).cpu(), dev_y)
-            if best_dev is None or cur_dev["composite_score"] >= best_dev["composite_score"]:
+            if best_dev is None or cur_dev[cfg.selection_metric] >= best_dev[cfg.selection_metric]:
                 best_dev = cur_dev
                 best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+                best_epoch = epoch + 1
 
     model.load_state_dict(best_state)
     model.eval()
@@ -509,6 +549,7 @@ def _train_stage1_multimodal(
         "init_weight": model.classifier.weight.detach().cpu().clone(),
         "gate_stats": gate_stats,
         "stage1_seconds": stage1_seconds,
+        "best_epoch": best_epoch,
     }
 
 
