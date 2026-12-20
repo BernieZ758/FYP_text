@@ -1,0 +1,20 @@
+{
+  "source_commit": "b5822218fcb8d29616a57584d32defcc85c4dc8b",
+  "backbone": "D:\\34983\\Final Year Project\\experiments\\models\\roberta-base",
+  "epochs": 10,
+  "patience": 5,
+  "batch_size": 64,
+  "max_length": 512,
+  "precision": "fp16",
+  "loss": "ce",
+  "no_checkpoint": false,
+  "encoder_lr": 1e-05,
+  "head_lr": 5e-05,
+  "layerwise_decay": 0.95,
+  "optimizer": "AdamW",
+  "scheduler": "CosineAnnealingLR(T_max=10)",
+  "frozen_epochs": 1,
+  "length_bucketing": true,
+  "fused_optimizer": true,
+  "max_batch_tokens": 3072
+}
